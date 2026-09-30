@@ -10,9 +10,9 @@
  *    - SMTP Port: 587 ou 465 (com TLS/SSL)
  *    - SMTP Username: usuário do provedor SMTP
  *    - SMTP Password: senha ou token de API do provedor SMTP
- *    - Sender Name / Sender Email: ex: "Aurea Engenharia" <contato@aureaengenharia.com.br>
+ *    - Sender Name / Sender Email: ex: "Aurea Engenharia" <contato@aureaengenhariaconsultiva.com.br>
  * 2. E-mail de destino dos leads (notificações):
- *    - Pode ser configurado via variável LEAD_NOTIFICATION_EMAIL ou default contato@aureaengenharia.com.br
+ *    - Pode ser configurado via variável LEAD_NOTIFICATION_EMAIL ou default contato@aureaengenhariaconsultiva.com.br
  *
  * FALLBACK SEGURO:
  * Se o SMTP não estiver configurado ou falhar no envio, o hook captura o erro silenciosamente
@@ -29,14 +29,14 @@ onRecordAfterCreateSuccess((e) => {
     const messageText = record.get('message') || '(Sem mensagem adicional)'
     const createdDate = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 
-    const recipient = $os.getenv('LEAD_NOTIFICATION_EMAIL') || 'contato@aureaengenharia.com.br'
+    const recipient = $os.getenv('LEAD_NOTIFICATION_EMAIL') || 'contato@aureaengenhariaconsultiva.com.br'
 
     // Verifica se as configurações de remetente ou SMTP do PocketBase estão disponíveis
     const settings = $app.settings()
     const senderAddress =
       settings && settings.meta && settings.meta.senderAddress
         ? settings.meta.senderAddress
-        : 'noreply@aureaengenharia.com.br'
+        : 'noreply@aureaengenhariaconsultiva.com.br'
     const senderName =
       settings && settings.meta && settings.meta.senderName
         ? settings.meta.senderName

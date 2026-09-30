@@ -4,22 +4,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      // Resolve assets before loading the bundle, including nested Netlify routes
-      // and Live Server URLs whose root is above the project directory.
-      const pageMount = location.pathname.match(/^(.*\/pagina_dev\/aurea_engenharia)(?:\/|$)/)
-      const pageDirectory = pageMount
-        ? pageMount[1] + '/'
-        : new URL('.', location.href).pathname
-      const pageBase = document.createElement('base')
-      pageBase.href = location.origin + pageDirectory
-      if (location.pathname === pageDirectory + 'index.html') {
-        pageBase.href += 'index.html'
-      }
-      document.head.appendChild(pageBase)
-    </script>
+    <link rel="icon" type="image/png" sizes="512x512" href="%BASE_URL%favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-touch-icon.png" />
     <title>AUREA Engenharia Consultiva | Regularização de Edificações e AVCB</title>
     <meta name="description" content="AUREA Engenharia Consultiva — Engenharia que sustenta decisões. Regularização de edificações, projetos de combate a incêndio e AVCB em São Paulo." />
+    <meta name="author" content="AUREA Engenharia Consultiva" />
     <meta property="og:image" content="%BASE_URL%og-image.png" />
   </head>
 

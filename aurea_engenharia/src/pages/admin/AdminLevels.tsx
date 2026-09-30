@@ -21,10 +21,13 @@ import { AdminLayout } from '@/components/admin/AdminLayout'
 import { getUsers, updateUserAccessLevel, type UserRecord } from '@/services/users'
 import { getCurrentUser } from '@/services/auth'
 import { useToast } from '@/hooks/use-toast'
+import { updateAccessLevelTitle, useAccessLevels } from '@/services/accessLevels'
 
 export function AdminLevels() {
   const { toast } = useToast()
   const currentUser = getCurrentUser()
+  const { levels, setLevels, titleFor } = useAccessLevels(true)
+  const [savingTitleLevel, setSavingTitleLevel] = useState<number | null>(null)
 
   const [users, setUsers] = useState<UserRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -57,11 +60,32 @@ export function AdminLevels() {
     fetchUsersList()
   }, [])
 
+  const saveLevelTitle = async (level: number) => {
+    const item = levels.find((entry) => entry.level === level)
+    if (!item || !item.title.trim()) return
+    setSavingTitleLevel(level)
+    try {
+      const updated = await updateAccessLevelTitle(item.id, item.title.trim())
+      setLevels((current) => current.map((entry) => entry.id === updated.id ? updated : entry))
+      toast({ title: 'Título do nível atualizado.' })
+    } catch {
+      toast({ variant: 'destructive', title: 'Não foi possível alterar o título.' })
+    } finally {
+      setSavingTitleLevel(null)
+    }
+  }
+
   const handleLevelChangeRequest = (user: UserRecord, newLevel: number) => {
     if (user.access_level === newLevel) return
 
     // Se estiver rebaixando a si mesmo de nível 1 para 2 ou 3, alerta de segurança
     if (user.id === currentUser?.id && newLevel > 1) {
+      setConfirmModal({ user, targetLevel: newLevel })
+      return
+    }
+
+    // Se for superuser, avisa que o privilégio de superuser é mantido ou rebaixado
+    if (user.is_superuser && user.id === currentUser?.id) {
       setConfirmModal({ user, targetLevel: newLevel })
       return
     }
@@ -143,6 +167,21 @@ export function AdminLevels() {
           </button>
         </div>
 
+        <section className="bg-[#0d1117] border border-slate-800 rounded-sm p-4 sm:p-5">
+          <h2 className="text-sm font-semibold text-white">Títulos dos níveis</h2>
+          <p className="text-xs text-slate-400 mt-1">O vínculo do usuário utiliza somente o número do nível. Alterar o título não modifica usuários ou permissões.</p>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+            {[0, 1, 2, 3].map((level) => {
+              const item = levels.find((entry) => entry.level === level)
+              return <div key={level} className="p-3 border border-slate-800 bg-[#151e2a] rounded-sm">
+                <label className="text-[10px] uppercase text-slate-400">Nível {level}</label>
+                <input value={item?.title || titleFor(level)} disabled={!item} onChange={(e) => setLevels((current) => current.map((entry) => entry.level === level ? { ...entry, title: e.target.value } : entry))} className="w-full mt-1 px-2.5 py-2 bg-[#0d1117] border border-slate-700 text-white text-xs rounded-sm disabled:opacity-70" />
+                <button type="button" disabled={!item || savingTitleLevel === level} onClick={() => saveLevelTitle(level)} className="mt-2 text-[10px] uppercase font-semibold text-[#dfba8f]">{savingTitleLevel === level ? 'Salvando...' : 'Salvar título'}</button>
+              </div>
+            })}
+          </div>
+        </section>
+
         {/* Guia de Níveis e Contadores Rápidos */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-[#0d1117] border border-[#c2996b]/30 p-4 rounded-sm relative overflow-hidden">
@@ -150,7 +189,7 @@ export function AdminLevels() {
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#dfba8f]" />
                 <span className="text-xs uppercase tracking-wider font-semibold text-[#dfba8f]">
-                  Nível 1 — Administrador Pleno
+                  Nível 1 — {titleFor(1)}
                 </span>
               </div>
               <span className="text-xs font-bold text-white bg-[#151e2a] px-2 py-0.5 rounded border border-[#c2996b]/30">
@@ -158,9 +197,7 @@ export function AdminLevels() {
               </span>
             </div>
             <p className="mt-2 text-[11px] text-slate-300 leading-relaxed">
-              Acesso irrestrito a todas as ferramentas: <strong>Gestão de Níveis</strong>,{' '}
-              <strong>Registro de Visitas</strong>, <strong>Solicitações (Leads)</strong> e painel
-              geral.
+              Acesso padrão às páginas PT/PTS e legislação. Outras páginas podem ser liberadas individualmente.
             </p>
           </div>
 
@@ -169,7 +206,7 @@ export function AdminLevels() {
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
                 <span className="text-xs uppercase tracking-wider font-semibold text-cyan-300">
-                  Nível 2 — Consultor Técnico
+                  Nível 2 — {titleFor(2)}
                 </span>
               </div>
               <span className="text-xs font-bold text-white bg-[#151e2a] px-2 py-0.5 rounded border border-slate-700">
@@ -177,8 +214,7 @@ export function AdminLevels() {
               </span>
             </div>
             <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
-              Acesso ao painel geral básico e módulos operacionais. Não visualiza a gestão de níveis
-              nem a telemetria restrita de visitas.
+              Acesso padrão às páginas PT/PTS e legislação, com possibilidade de exceções individuais.
             </p>
           </div>
 
@@ -187,7 +223,7 @@ export function AdminLevels() {
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
                 <span className="text-xs uppercase tracking-wider font-semibold text-slate-300">
-                  Nível 3 — Auditor / Visualizador
+                  Nível 3 — {titleFor(3)}
                 </span>
               </div>
               <span className="text-xs font-bold text-white bg-[#151e2a] px-2 py-0.5 rounded border border-slate-700">
@@ -195,8 +231,7 @@ export function AdminLevels() {
               </span>
             </div>
             <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
-              Acesso de leitura restrito às diretrizes e relatórios gerais. Permissões de exclusão e
-              administração bloqueadas.
+              Acesso padrão às páginas PT/PTS e legislação, com possibilidade de exceções individuais.
             </p>
           </div>
         </div>
@@ -224,9 +259,9 @@ export function AdminLevels() {
               className="text-xs bg-[#151e2a] border border-slate-700/80 rounded-sm text-white px-2.5 py-1.5 focus:outline-none focus:border-[#c2996b]"
             >
               <option value="todos">Todos os Níveis ({users.length})</option>
-              <option value="1">Nível 1 — Administrador ({countL1})</option>
-              <option value="2">Nível 2 — Consultor ({countL2})</option>
-              <option value="3">Nível 3 — Auditor ({countL3})</option>
+              <option value="1">Nível 1 — {titleFor(1)} ({countL1})</option>
+              <option value="2">Nível 2 — {titleFor(2)} ({countL2})</option>
+              <option value="3">Nível 3 — {titleFor(3)} ({countL3})</option>
             </select>
           </div>
         </div>

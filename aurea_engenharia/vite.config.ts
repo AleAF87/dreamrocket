@@ -7,7 +7,8 @@ import uidPlugin from './vite-plugin-react-uid'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  base: './',
+  base: '/pagina_dev/aurea_engenharia/',
+  base: '/pagina_dev/aurea_engenharia/',
   server: {
     host: '::',
     port: 8080,
