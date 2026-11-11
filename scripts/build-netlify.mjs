@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const aureaRoot = path.join(projectRoot, 'aurea_engenharia');
+const novoRoot = path.join(projectRoot, 'novo');
 const publishRoot = path.resolve(projectRoot, 'dist');
 
 function run(command, args, options = {}) {
@@ -17,9 +18,11 @@ if (process.argv.includes('--install')) {
     run('npx', ['--yes', 'pnpm@10.34.5', 'install', '--frozen-lockfile'], {
         shell: process.platform === 'win32'
     });
+    run('npm', ['ci'], { cwd: novoRoot, shell: process.platform === 'win32' });
 }
 
 run(process.execPath, [path.join(aureaRoot, 'node_modules/vite/bin/vite.js'), 'build']);
+run('npm', ['run', 'build'], { cwd: novoRoot, shell: process.platform === 'win32' });
 
 // Only remove the generated directory directly inside this project, never a link.
 if (path.relative(projectRoot, publishRoot) !== 'dist') {
@@ -46,5 +49,9 @@ for (const name of ['css', 'img', 'js', 'components', '_redirects']) {
 await cp(path.join(aureaRoot, 'dist'), path.join(publishRoot, 'pagina_dev/aurea_engenharia'), {
     recursive: true
 });
+await cp(path.join(novoRoot, 'dist', 'assets'), path.join(publishRoot, 'novo-assets', 'assets'), {
+    recursive: true
+});
+await cp(path.join(novoRoot, 'dist', 'novo.html'), path.join(publishRoot, 'novo.html'));
 
-console.log('Site ready in dist. Public page: /pagina_dev/aurea_engenharia');
+console.log('Site ready in dist. Public pages: /pagina_dev/aurea_engenharia and /novo.html');
