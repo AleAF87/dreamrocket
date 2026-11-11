@@ -14,6 +14,7 @@ import {
 import { AdminLayout } from '@/components/admin/AdminLayout'
 import { getLeads, deleteLead, type LeadRecord } from '@/services/leads'
 import { useToast } from '@/hooks/use-toast'
+import { formatPhone } from '@/lib/formatters'
 
 export function AdminLeads() {
   const { toast } = useToast()
@@ -197,7 +198,7 @@ export function AdminLeads() {
                             title="Iniciar conversa no WhatsApp"
                           >
                             <Phone className="w-3 h-3 text-emerald-400" />
-                            <span>{item.phone}</span>
+                            <span>{formatPhone(item.phone)}</span>
                           </a>
                         </td>
 
@@ -296,7 +297,7 @@ export function AdminLeads() {
                       rel="noreferrer"
                       className="text-[#dfba8f] hover:underline"
                     >
-                      {selectedLead.phone}
+                      {formatPhone(selectedLead.phone)}
                     </a>
                   </div>
                   <div>

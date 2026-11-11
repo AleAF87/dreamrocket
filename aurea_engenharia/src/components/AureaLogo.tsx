@@ -1,4 +1,4 @@
-import aureaLogoOfficial from '@/assets/1-c6d09.png'
+const aureaLogoOfficial = `${import.meta.env.BASE_URL}aurea-logo-full.png`
 
 interface AureaLogoProps {
   /**
@@ -33,7 +33,7 @@ export function AureaLogo({
     <div
       className={`inline-flex items-center justify-center transition-all ${
         variant === 'card'
-          ? 'bg-white hover:bg-white rounded-[6px] px-3 py-1.5 shadow-sm border border-[#c2996b]/30 hover:border-[#c2996b]/60 hover:shadow-[0_4px_16px_rgba(194,153,107,0.22)]'
+          ? 'bg-[#041935] hover:bg-[#041935] rounded-[6px] px-3 py-1.5 shadow-sm hover:shadow-[0_4px_16px_rgba(194,153,107,0.22)]'
           : ''
       } ${className}`}
     >

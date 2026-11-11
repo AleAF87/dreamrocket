@@ -26,6 +26,7 @@ import {
   type VisitRecord,
 } from '@/services/visits'
 import { getLeads, type LeadRecord } from '@/services/leads'
+import { formatPhone } from '@/lib/formatters'
 
 export function AdminVisits() {
   const [visits, setVisits] = useState<VisitRecord[]>([])
@@ -617,7 +618,7 @@ export function AdminVisits() {
                             className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-medium transition"
                           >
                             <Phone className="w-3.5 h-3.5" />
-                            <span>{lead.phone}</span>
+                            <span>{formatPhone(lead.phone)}</span>
                             <span className="text-[10px] bg-emerald-950 px-1.5 py-0.2 rounded border border-emerald-700/50">
                               Chamar
                             </span>

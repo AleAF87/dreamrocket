@@ -1,6 +1,4 @@
 import { FormEvent, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { publicBasePath } from '@/lib/public-path'
 import {
   ArrowRight,
   Building2,
@@ -13,14 +11,12 @@ import {
   HardHat,
   Landmark,
   Mail,
-  MapPin,
   Menu,
   MessageCircle,
   Phone,
   Search,
   ShieldCheck,
   Store,
-  Target,
   UserRound,
   X,
 } from 'lucide-react'
@@ -28,6 +24,7 @@ import { useToast } from '@/hooks/use-toast'
 import { createLead, type LeadPayload } from '@/services/leads'
 import { trackVisit, trackWhatsAppClick } from '@/services/visits'
 import { AureaLogo } from '@/components/AureaLogo'
+import { formatPhone } from '@/lib/formatters'
 
 const whatsappMessage = encodeURIComponent(
   'Olá! Vi o site da Aurea Engenharia e gostaria de saber mais sobre a regularização de AVCB para meu imóvel.',
@@ -122,34 +119,24 @@ const steps = [
 
 const services = [
   {
-    title: 'Vistoria Técnica',
-    text: 'Diagnóstico completo das condições e necessidades do imóvel.',
-    icon: Search,
-  },
-  {
-    title: 'Laudos e Pareceres',
-    text: 'Documentação técnica fundamentada para decisões seguras.',
-    icon: ClipboardList,
-  },
-  {
-    title: 'Avaliações e Credenciamentos',
-    text: 'Análises especializadas e conformidade junto aos órgãos.',
-    icon: Landmark,
-  },
-  {
-    title: 'Acompanhamento e Gestão de Obras',
-    text: 'Controle técnico de qualidade, prazos e execução.',
-    icon: HardHat,
-  },
-  {
-    title: 'AVCB e Segurança contra Incêndio',
-    text: 'Suporte completo até a aprovação do Corpo de Bombeiros.',
+    title: 'AVCB',
+    text: 'Elaboração, regularização e acompanhamento técnico para atender às exigências de segurança contra incêndio.',
     icon: Flame,
   },
   {
-    title: 'Consultoria Técnica',
-    text: 'Orientação estratégica para proteger e valorizar seu patrimônio.',
-    icon: Target,
+    title: 'Avaliação de Imóveis',
+    text: 'Avaliações técnicas fundamentadas para compra, venda, partilha, garantia e decisões patrimoniais seguras.',
+    icon: Landmark,
+  },
+  {
+    title: 'Laudos Técnicos',
+    text: 'Documentação clara e criteriosa para registrar condições, identificar patologias e orientar providências.',
+    icon: FileCheck2,
+  },
+  {
+    title: 'Vistorias',
+    text: 'Inspeções técnicas para verificar o estado do imóvel, documentar evidências e prevenir riscos e prejuízos.',
+    icon: Search,
   },
 ]
 
@@ -234,8 +221,8 @@ function Header() {
             </a>
           ))}
         </nav>
-        <a href="#contato" className="header-contact">
-          CONTATO
+        <a href={whatsappUrl} target="_blank" rel="noreferrer" onClick={() => trackWhatsAppClick('/#header')} className="header-contact">
+          WHATSAPP
         </a>
         <button
           className="menu-trigger"
@@ -253,8 +240,8 @@ function Header() {
             {item.label}
           </a>
         ))}
-        <a href="#contato" onClick={() => setOpen(false)}>
-          CONTATO
+        <a href={whatsappUrl} target="_blank" rel="noreferrer" onClick={() => { setOpen(false); trackWhatsAppClick('/#mobile-menu') }}>
+          WHATSAPP
         </a>
       </div>
     </header>
@@ -308,7 +295,7 @@ function Index() {
         <section id="inicio" className="hero">
           <img
             className="hero-image"
-            src={`${publicBasePath}images/residencia-anoitecer.jpg`}
+              src={`${import.meta.env.BASE_URL}hero-main.png`}
             alt="Residência moderna iluminada ao anoitecer"
           />
           <div className="hero-grid" aria-hidden="true" />
@@ -319,7 +306,7 @@ function Index() {
           </div>
           <div className="container hero-content">
             <Reveal className="hero-copy">
-              <p className="eyebrow">ENGENHARIA CIVIL • SÃO PAULO</p>
+              <p className="eyebrow">ENGENHARIA CONSULTIVA • SOLUÇÕES TÉCNICAS</p>
               <h1>
                 Engenharia que
                 <br />
@@ -333,8 +320,8 @@ function Index() {
                 <a className="button button-primary" href="#empresa">
                   CONHEÇA A AUREA <ArrowRight />
                 </a>
-                <a className="button button-outline" href="#contato">
-                  QUERO REGULARIZAR MEU IMÓVEL <ArrowRight />
+                <a className="button button-outline" href={whatsappUrl} target="_blank" rel="noreferrer" onClick={() => trackWhatsAppClick('/#hero')}>
+                  FALAR PELO WHATSAPP <ArrowRight />
                 </a>
               </div>
             </Reveal>
@@ -365,7 +352,7 @@ function Index() {
         <section id="avcb" className="fire-section section-border">
           <div className="fire-image-panel">
             <img
-              src={`${publicBasePath}images/escada-emergencia.jpg`}
+              src={`${import.meta.env.BASE_URL}avcb-section.png`}
               alt="Escada de emergência e equipamentos de combate a incêndio em edifício"
               loading="lazy"
             />
@@ -404,17 +391,8 @@ function Index() {
                 })}
               </div>
               <Reveal className="fire-actions" delay={160}>
-                <a href="#contato" className="button button-primary">
-                  FALE COM UM ENGENHEIRO <ArrowRight />
-                </a>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="button button-outline"
-                  onClick={() => trackWhatsAppClick('/#avcb')}
-                >
-                  <MessageCircle /> FALE AGORA NO WHATSAPP <ArrowRight />
+                <a href={whatsappUrl} target="_blank" rel="noreferrer" onClick={() => trackWhatsAppClick('/#avcb-engineer')} className="button button-primary">
+                  FALE PELO WHATSAPP <ArrowRight />
                 </a>
               </Reveal>
             </div>
@@ -466,8 +444,8 @@ function Index() {
                     <Icon strokeWidth={1.35} />
                     <h3>{service.title}</h3>
                     <p>{service.text}</p>
-                    <a href="#contato" aria-label={`Solicitar ${service.title}`}>
-                      SAIBA MAIS <ArrowRight />
+                    <a href={whatsappUrl} target="_blank" rel="noreferrer" onClick={() => trackWhatsAppClick('/#servicos')} aria-label={`Falar pelo WhatsApp sobre ${service.title}`}>
+                      FALAR PELO WHATSAPP <ArrowRight />
                     </a>
                   </Reveal>
                 )
@@ -500,17 +478,9 @@ function Index() {
         </section>
 
         <section id="contato" className="contact-section section-border">
-          <div className="container contact-layout">
+          <div className="container contact-layout contact-layout--single">
             <Reveal className="contact-copy">
               <p className="eyebrow">VAMOS CONVERSAR</p>
-              <div className="mb-4">
-                <AureaLogo
-                  variant="card"
-                  height={42}
-                  className="py-1 px-3 !rounded-sm opacity-90"
-                  alt="AUREA Engenharia Consultiva"
-                />
-              </div>
               <h2 className="section-title">
                 Regularize seu imóvel com <span>segurança e tranquilidade.</span>
               </h2>
@@ -522,25 +492,13 @@ function Index() {
                 <a href="tel:+5511999061190">
                   <Phone />
                   <span>
-                    <small>TELEFONE E WHATSAPP</small>11 99906-1190
+                  <small>WHATSAPP</small>(11) 99906-1190
                   </span>
                 </a>
-                <a href="mailto:contato@aureaengenharia.com.br">
-                  <Mail />
-                  <span>
-                    <small>E-MAIL</small>contato@aureaengenharia.com.br
-                  </span>
-                </a>
-                <div>
-                  <MapPin />
-                  <span>
-                    <small>ATENDIMENTO</small>São Paulo e Litoral Norte
-                  </span>
-                </div>
               </div>
             </Reveal>
 
-            <Reveal className="form-panel" delay={120}>
+            <Reveal className="form-panel form-panel--temporarily-hidden" delay={120}>
               <div className="form-heading">
                 <span>ATENDIMENTO ESPECIALIZADO</span>
                 <h3>Fale com um engenheiro</h3>
@@ -586,7 +544,9 @@ function Index() {
                         autoComplete="tel"
                         placeholder="(11) 99999-9999"
                         value={form.phone}
-                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        inputMode="numeric"
+                        maxLength={15}
+                        onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })}
                       />
                     </div>
                   </label>
@@ -653,11 +613,8 @@ function Index() {
               rel="noreferrer"
               onClick={() => trackWhatsAppClick('/#footer')}
             >
-              <Phone /> 11 99906-1190
+              <Phone /> (11) 99906-1190
             </a>
-            <p>
-              <MapPin /> Atendimento em todo o Estado de São Paulo e Litoral Norte.
-            </p>
           </div>
           <div>
             <h3>ATUAÇÃO</h3>
@@ -671,20 +628,21 @@ function Index() {
             <a href="#empresa">A Empresa</a>
             <a href="#solucoes">Soluções</a>
             <a href="#processo">Nosso processo</a>
-            <a href="#contato">Contato</a>
-            <Link
-              to="/admin/login"
+            <a href={whatsappUrl} target="_blank" rel="noreferrer" onClick={() => trackWhatsAppClick('/#footer-navigation')}>WhatsApp</a>
+            <a
+              href="/admin/login"
               className="opacity-40 hover:opacity-100 transition text-[9px] uppercase tracking-wider text-slate-400"
             >
               Acesso Restrito
-            </Link>
+            </a>
           </div>
         </div>
         <div className="container footer-bottom">
           <span>
             © {new Date().getFullYear()} AUREA ENGENHARIA CONSULTIVA. TODOS OS DIREITOS RESERVADOS.
           </span>
-          <span>CREA-SP 5071494842</span>
+          <span>CREA-SP 5071494842 · Versão 1.0.0</span>
+          <span>Desenvolvido por DreamRocket Tech 2026</span>
         </div>
       </footer>
 

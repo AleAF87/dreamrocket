@@ -1,6 +1,8 @@
 import pb from '@/lib/pocketbase/client'
 import { getVisitorIp } from '@/services/visits'
 
+const ACCESS_REQUEST_MARKER = '__AUREA_ACCESS_REQUEST_V1__:'
+
 export type PropertyType = 'residencial' | 'comercial' | 'industrial'
 
 export interface LeadPayload {
@@ -61,9 +63,11 @@ export async function getLeadsByIp(ip: string): Promise<LeadRecord[]> {
 }
 
 export async function getLeads(page = 1, perPage = 50) {
-  return pb.collection('leads').getList<LeadRecord>(page, perPage, {
+  const result = await pb.collection('leads').getList<LeadRecord>(page, perPage, {
     sort: '-created',
   })
+  result.items = result.items.filter((item) => !item.message?.startsWith(ACCESS_REQUEST_MARKER))
+  return result
 }
 
 export async function deleteLead(id: string) {

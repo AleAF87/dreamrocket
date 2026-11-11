@@ -1,17 +1,14 @@
-import { FormEvent, useState } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
-  Lock,
-  Mail,
-  Shield,
-  ShieldAlert,
-  Sparkles,
-} from 'lucide-react'
-import { loginWithEmail, loginAsTestUser, isAuthenticated } from '@/services/auth'
+import { FormEvent, type ReactNode, useEffect, useState } from 'react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Mail, ShieldAlert, UserPlus, X } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { loginWithEmail, getCurrentUser, isAuthenticated } from '@/services/auth'
+import { checkIsSuperuser } from '@/services/permissions'
+import { createAccessRequest } from '@/services/accessRequests'
+import { FALLBACK_LEVEL_TITLES } from '@/services/accessLevels'
 import { AureaLogo } from '@/components/AureaLogo'
+import { formatCpfCnpj, formatPhone } from '@/lib/formatters'
+
+const inputClass = 'w-full px-3 py-2.5 text-xs bg-[#151e2a] border border-slate-700/80 rounded-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#c2996b]'
 
 export function AdminLogin() {
   const navigate = useNavigate()
@@ -19,209 +16,75 @@ export function AdminLogin() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [testLoading, setTestLoading] = useState(false)
-  const [showOtherTestOptions, setShowOtherTestOptions] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [requestOpen, setRequestOpen] = useState(false)
+  const [requesting, setRequesting] = useState(false)
+  const [requestSent, setRequestSent] = useState(false)
+  const [request, setRequest] = useState({ name: '', email: '', phone: '', document: '', company: '', job_title: '', requested_level: '3', reason: '' })
 
-  // Se já autenticado, redireciona para /admin
-  if (isAuthenticated()) {
-    navigate('/admin', { replace: true })
-  }
+  useEffect(() => {
+    if (!isAuthenticated()) return
+    const user = getCurrentUser()
+    navigate(checkIsSuperuser(user?.email, user?.is_superuser) ? '/admin' : '/admin/pt-pts', { replace: true })
+  }, [navigate])
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setLoading(true)
-
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault(); setError(null); setLoading(true)
     try {
-      await loginWithEmail(email, password)
-      const from = (location.state as { from?: { pathname?: string } })?.from?.pathname || '/admin'
-      navigate(from, { replace: true })
+      const user = await loginWithEmail(email, password)
+      const requestedPath = (location.state as { from?: { pathname?: string } })?.from?.pathname
+      const fallback = checkIsSuperuser(user.email, user.is_superuser) ? '/admin' : '/admin/pt-pts'
+      navigate(requestedPath || fallback, { replace: true })
     } catch {
-      setError('Credenciais inválidas. Verifique seu e-mail e senha de acesso.')
-    } finally {
-      setLoading(false)
-    }
+      setError('Credenciais inválidas ou conta ainda não liberada.')
+    } finally { setLoading(false) }
   }
 
-  const handleTestLogin = async (level: 1 | 2 | 3 = 1) => {
-    setError(null)
-    setTestLoading(true)
-
+  const handleRequest = async (event: FormEvent) => {
+    event.preventDefault(); setRequesting(true); setError(null)
     try {
-      await loginAsTestUser(level)
-      const from = (location.state as { from?: { pathname?: string } })?.from?.pathname || '/admin'
-      navigate(from, { replace: true })
-    } catch {
-      setError('Falha ao autenticar com a conta de teste. Tente novamente.')
-    } finally {
-      setTestLoading(false)
-    }
+      await createAccessRequest({ ...request, email: request.email.trim().toLowerCase(), requested_level: Number(request.requested_level), status: 'pending' })
+      setRequestSent(true)
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Não foi possível enviar a solicitação. Tente novamente mais tarde.')
+    } finally { setRequesting(false) }
   }
 
-  return (
-    <div className="min-h-screen bg-[#070b10] text-slate-100 flex flex-col justify-center items-center p-4 relative overflow-hidden">
-      {/* Luz ambiente Dark Luxury */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#c2996b]/10 blur-[120px] rounded-full pointer-events-none" />
+  const closeRequest = () => {
+    setRequestOpen(false)
+  }
 
-      <div className="w-full max-w-md relative z-10">
-        <div className="mb-6 text-center">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-[#dfba8f] transition mb-6"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Voltar ao site público
-          </Link>
-
-          <div className="flex justify-center mb-4">
-            <AureaLogo
-              variant="card"
-              height={64}
-              className="py-2 px-5 shadow-lg border-[#c2996b]/40"
-              alt="AUREA Engenharia Consultiva"
-            />
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#151e2a] border border-[#c2996b]/30 text-xs">
-            <span className="w-2 h-2 rounded-full bg-[#c2996b] animate-pulse" />
-            <span className="text-slate-300 uppercase tracking-widest font-medium text-[10px]">
-              Área Restrita à Gestão
-            </span>
-          </div>
-        </div>
-
-        <div className="bg-[#0d1117] border border-[#c2996b]/30 rounded-sm p-6 sm:p-8 shadow-2xl relative">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#c2996b] to-transparent" />
-
-          {error && (
-            <div className="mb-5 p-3 rounded-sm bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 shrink-0 text-rose-400" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1.5">
-                E-mail institucional
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="admin@aureaengenharia.com.br"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 text-xs bg-[#151e2a] border border-slate-700/80 rounded-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#c2996b] focus:ring-1 focus:ring-[#c2996b]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-300 uppercase tracking-wider mb-1.5">
-                Senha de acesso
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 text-xs bg-[#151e2a] border border-slate-700/80 rounded-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#c2996b] focus:ring-1 focus:ring-[#c2996b]"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading || testLoading}
-              className="w-full mt-4 py-3 px-4 text-xs font-semibold tracking-wider uppercase text-[#0d1117] bg-gradient-to-r from-[#dbb386] to-[#c2996b] hover:brightness-110 active:scale-[0.99] transition rounded-sm shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              {loading ? 'AUTENTICANDO...' : 'ENTRAR NO PAINEL'}
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-
-          {/* Divisor Visual */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-800" />
-            </div>
-            <div className="relative flex justify-center text-[10px] uppercase">
-              <span className="bg-[#0d1117] px-2 text-slate-500 tracking-wider">
-                Demonstração / Avaliação
-              </span>
-            </div>
-          </div>
-
-          {/* Botão de Acesso Teste Rápido */}
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => handleTestLogin(1)}
-              disabled={loading || testLoading}
-              className="w-full py-3 px-4 text-xs font-semibold tracking-wider uppercase text-[#dfba8f] bg-[#151e2a] hover:bg-[#1a2636] border border-[#c2996b]/40 hover:border-[#c2996b] transition rounded-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 group"
-            >
-              <Sparkles className="w-4 h-4 text-[#c2996b] group-hover:rotate-12 transition-transform" />
-              <span>
-                {testLoading ? 'Entrando com Acesso Teste...' : 'Acesso Teste à Área Restrita'}
-              </span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#c2996b]/20 text-[#dfba8f] border border-[#c2996b]/30 normal-case tracking-normal font-normal">
-                Nível 1 Admin
-              </span>
-            </button>
-
-            {/* Alternador para testar outros níveis (2 e 3) */}
-            <div className="text-center pt-1">
-              <button
-                type="button"
-                onClick={() => setShowOtherTestOptions(!showOtherTestOptions)}
-                className="text-[11px] text-slate-400 hover:text-[#dfba8f] inline-flex items-center gap-1 transition"
-              >
-                <span>Testar outros níveis (Nível 2 ou Nível 3)</span>
-                <ChevronDown
-                  className={`w-3 h-3 transition-transform ${showOtherTestOptions ? 'rotate-180' : ''}`}
-                />
-              </button>
-
-              {showOtherTestOptions && (
-                <div className="mt-2.5 p-2 bg-[#090d13] border border-slate-800 rounded-sm grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleTestLogin(2)}
-                    disabled={loading || testLoading}
-                    className="py-2 px-2 text-[10px] font-medium text-cyan-300 bg-cyan-950/30 hover:bg-cyan-950/60 border border-cyan-800/40 rounded transition flex items-center justify-center gap-1"
-                  >
-                    <Shield className="w-3 h-3" />
-                    <span>Entrar como Nível 2</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleTestLogin(3)}
-                    disabled={loading || testLoading}
-                    className="py-2 px-2 text-[10px] font-medium text-slate-300 bg-slate-800/40 hover:bg-slate-800 border border-slate-700/50 rounded transition flex items-center justify-center gap-1"
-                  >
-                    <Shield className="w-3 h-3" />
-                    <span>Entrar como Nível 3</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-slate-800 text-center">
-            <p className="text-[11px] text-slate-500">
-              Autenticação segura via PocketBase. Acesso auditado por nível de privilégio.
-            </p>
-          </div>
-        </div>
+  return <div className="admin-auth-page min-h-screen bg-[#041935] text-slate-100 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-[#c2996b]/10 blur-[120px] rounded-full" />
+    <div className="w-full max-w-md relative z-10">
+      <div className="text-center mb-6"><Link to="/" className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-[#dfba8f] mb-6"><ArrowLeft className="w-3.5 h-3.5" /> Voltar ao site público</Link><div className="flex justify-center"><AureaLogo variant="card" height={64} className="py-2 px-5" alt="AUREA Engenharia Consultiva" /></div></div>
+      <div className="bg-[#0d1117] border border-[#c2996b]/30 rounded-sm p-6 sm:p-8 shadow-2xl">
+        <h1 className="text-lg font-medium text-white">Área restrita</h1><p className="mt-1 text-xs text-slate-400">Entre com uma conta previamente autorizada.</p>
+        {error && <div className="mt-4 p-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex gap-2"><ShieldAlert className="w-4 h-4 shrink-0" />{error}</div>}
+        <form onSubmit={handleSubmit} className="space-y-4 mt-6">
+          <label className="block text-xs text-slate-300 uppercase tracking-wider">E-mail<div className="relative mt-1.5"><Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" /><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputClass} pl-9`} /></div></label>
+          <label className="block text-xs text-slate-300 uppercase tracking-wider">Senha<div className="relative mt-1.5"><Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" /><input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputClass} pl-9`} /></div></label>
+          <div className="-mt-2 text-right"><Link to="/admin/redefinir-senha" className="text-[11px] text-[#dfba8f] hover:text-white">Esqueci minha senha</Link></div>
+          <button disabled={loading} className="w-full py-3 bg-[#c2996b] text-[#070b10] text-xs font-bold uppercase tracking-wider rounded-sm flex items-center justify-center gap-2">{loading ? 'Autenticando...' : 'Entrar no painel'}<ArrowRight className="w-4 h-4" /></button>
+        </form>
+        <div className="mt-6 pt-5 border-t border-slate-800 text-center"><p className="text-xs text-slate-400 mb-3">Ainda não possui acesso?</p><button type="button" onClick={() => { setRequestOpen(true); setRequestSent(false); setError(null) }} className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#c2996b]/40 text-[#dfba8f] text-xs font-semibold uppercase rounded-sm hover:bg-[#c2996b]/10"><UserPlus className="w-4 h-4" /> Solicitar autorização</button></div>
       </div>
     </div>
-  )
+    {requestOpen && <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"><div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#0d1117] border border-[#c2996b]/30 rounded-sm p-6 shadow-2xl">
+      <div className="flex items-start justify-between gap-4"><div><h2 className="text-lg text-white font-medium">Solicitar autorização de acesso</h2><p className="text-xs text-slate-400 mt-1">Os dados serão enviados ao superuser. A conta será criada somente depois da aprovação.</p></div><button type="button" onClick={closeRequest} className="text-slate-400"><X className="w-5 h-5" /></button></div>
+      {requestSent ? <div className="py-12 text-center"><CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" /><h3 className="mt-4 text-white font-medium">Solicitação enviada</h3><p className="mt-2 text-sm text-slate-400">Aguarde a análise e liberação do cadastro pelo superuser.</p><button type="button" onClick={closeRequest} className="mt-6 px-5 py-2.5 bg-[#c2996b] text-[#070b10] text-xs font-bold uppercase rounded-sm">Fechar</button></div> : <form onSubmit={handleRequest} className="grid sm:grid-cols-2 gap-4 mt-6">
+        <RequestField label="Nome completo *"><input required minLength={2} className={inputClass} value={request.name} onChange={(e) => setRequest({ ...request, name: e.target.value })} /></RequestField>
+        <RequestField label="E-mail *"><input required type="email" className={inputClass} value={request.email} onChange={(e) => setRequest({ ...request, email: e.target.value })} /></RequestField>
+        <RequestField label="Telefone / WhatsApp *"><input required type="tel" inputMode="numeric" autoComplete="tel" maxLength={15} placeholder="(11) 99999-9999" className={inputClass} value={request.phone} onChange={(e) => setRequest({ ...request, phone: formatPhone(e.target.value) })} /></RequestField>
+        <RequestField label="CPF ou CNPJ"><input inputMode="numeric" maxLength={18} placeholder="000.000.000-00" className={inputClass} value={request.document} onChange={(e) => setRequest({ ...request, document: formatCpfCnpj(e.target.value) })} /></RequestField>
+        <RequestField label="Empresa / organização"><input className={inputClass} value={request.company} onChange={(e) => setRequest({ ...request, company: e.target.value })} /></RequestField>
+        <RequestField label="Cargo / função"><input className={inputClass} value={request.job_title} onChange={(e) => setRequest({ ...request, job_title: e.target.value })} /></RequestField>
+        <RequestField label="Nível solicitado"><select className={inputClass} value={request.requested_level} onChange={(e) => setRequest({ ...request, requested_level: e.target.value })}>{[1, 2, 3].map((level) => <option key={level} value={level}>Nível {level} — {FALLBACK_LEVEL_TITLES[level]}</option>)}</select></RequestField>
+        <div className="sm:col-span-2"><RequestField label="Justificativa / necessidade de acesso *"><textarea required rows={4} maxLength={2000} className={inputClass} value={request.reason} onChange={(e) => setRequest({ ...request, reason: e.target.value })} /></RequestField></div>
+        <div className="sm:col-span-2 flex justify-end gap-3 pt-2"><button type="button" onClick={closeRequest} className="px-4 py-2.5 border border-slate-700 text-slate-300 text-xs rounded-sm">Cancelar</button><button disabled={requesting} className="px-5 py-2.5 bg-[#c2996b] text-[#070b10] text-xs font-bold uppercase rounded-sm">{requesting ? 'Enviando...' : 'Enviar solicitação'}</button></div>
+      </form>}
+    </div></div>}
+  </div>
 }
+
+function RequestField({ label, children }: { label: string; children: ReactNode }) { return <label className="block text-[11px] text-slate-300 uppercase tracking-wider space-y-1.5">{label}{children}</label> }

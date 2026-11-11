@@ -4,6 +4,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Selo injetado pela plataforma de desenvolvimento: não faz parte do site. */
+#skip-badge {
+  display: none !important;
+}
+
+/* Garante o azul institucional em toda a janela nas telas sem layout administrativo. */
+html:has(.admin-auth-page),
+body:has(.admin-auth-page),
+#root:has(.admin-auth-page) {
+  background: #041935 !important;
+}
+
 :root {
   font-family: 'Montserrat', Arial, sans-serif;
   color: #f8fafc;
@@ -64,7 +76,7 @@ a {
 .site-shell {
   min-height: 100vh;
   overflow: hidden;
-  background: var(--ink);
+  background: #041935;
 }
 .container {
   width: min(1180px, calc(100% - 48px));
@@ -84,7 +96,7 @@ a {
     border-color 0.3s ease;
 }
 .site-header.is-scrolled {
-  background: rgba(7, 13, 20, 0.9);
+  background: #041935;
   border-color: rgba(194, 153, 107, 0.2);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(18px);
@@ -681,7 +693,7 @@ a {
 }
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
 }
@@ -793,6 +805,13 @@ a {
   grid-template-columns: 0.85fr 1.15fr;
   gap: 80px;
   align-items: center;
+}
+.contact-layout--single {
+  grid-template-columns: minmax(0, 720px);
+  justify-content: center;
+}
+.form-panel--temporarily-hidden {
+  display: none !important;
 }
 .contact-copy .section-title {
   font-size: clamp(34px, 3.7vw, 49px);
@@ -934,7 +953,7 @@ a {
 
 .site-footer {
   border-top: 1px solid var(--line);
-  background: #06111c;
+  background: #041935;
 }
 .footer-grid {
   display: grid;
@@ -1421,3 +1440,22 @@ a {
     transform: none;
   }
 }
+
+/* Tema claro exclusivo da área administrativa. */
+.admin-light {
+  background: #f4f7fa !important;
+  color: #1e293b !important;
+}
+.admin-light [class*="bg-[#070b10]"],
+.admin-light [class*="bg-[#0d1117]"],
+.admin-light [class*="bg-[#0a0f16]"],
+.admin-light [class*="bg-[#05080c]"] { background-color: #ffffff !important; }
+.admin-light [class*="bg-[#151e2a]"] { background-color: #eef2f7 !important; }
+.admin-light [class*="border-slate-800"],
+.admin-light [class*="border-slate-900"] { border-color: #d9e1ea !important; }
+.admin-light [class*="text-white"] { color: #172033 !important; }
+.admin-light [class*="text-slate-100"],
+.admin-light [class*="text-slate-300"],
+.admin-light [class*="text-slate-400"] { color: #526174 !important; }
+.admin-light input, .admin-light select, .admin-light textarea { color: #172033 !important; background-color: #ffffff !important; border-color: #cbd5e1 !important; }
+.admin-light .theme-toggle { background: #ffffff; border-color: #cbd5e1; color: #475569; }

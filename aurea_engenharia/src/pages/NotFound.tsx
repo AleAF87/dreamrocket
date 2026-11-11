@@ -12,7 +12,7 @@ const NotFound = () => {
   }, [location.pathname])
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#070b10] text-slate-100 px-4 relative overflow-hidden">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#041935] text-slate-100 px-4 relative overflow-hidden">
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#c2996b]/10 blur-[130px] rounded-full pointer-events-none" />
 
       <div className="text-center relative z-10 max-w-md">

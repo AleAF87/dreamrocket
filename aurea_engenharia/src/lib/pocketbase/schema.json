@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-09-10T18:35:54.385Z",
+  "generatedAt": "2026-09-19T20:18:26.571Z",
   "collections": [
     {
       "name": "users",
       "type": "auth",
       "apiRules": {
-        "list": "@request.auth.id != '' && (@request.auth.access_level = 1 || id = @request.auth.id)",
-        "view": "@request.auth.id != '' && (@request.auth.access_level = 1 || id = @request.auth.id)",
-        "create": "@request.auth.id != '' && @request.auth.access_level = 1",
-        "update": "@request.auth.id != '' && (@request.auth.access_level = 1 || id = @request.auth.id)",
-        "delete": "id = @request.auth.id"
+        "list": "@request.auth.id != '' && (@request.auth.email = 'alexandre.af@live.com' || @request.auth.is_superuser = true || @request.auth.access_level = 1 || id = @request.auth.id)",
+        "view": "@request.auth.id != '' && (@request.auth.email = 'alexandre.af@live.com' || @request.auth.is_superuser = true || @request.auth.access_level = 1 || id = @request.auth.id)",
+        "create": "@request.auth.id != '' && (@request.auth.email = 'alexandre.af@live.com' || @request.auth.is_superuser = true || @request.auth.access_level = 1)",
+        "update": "@request.auth.id != '' && (@request.auth.email = 'alexandre.af@live.com' || @request.auth.is_superuser = true || @request.auth.access_level = 1 || id = @request.auth.id)",
+        "delete": "@request.auth.id != '' && (@request.auth.email = 'alexandre.af@live.com' || @request.auth.is_superuser = true || @request.auth.access_level = 1)"
       },
       "fields": [
         {
@@ -41,6 +41,24 @@
         {
           "name": "access_level",
           "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "is_superuser",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "permissions",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "active",
+          "type": "bool",
           "required": false,
           "system": false
         }
@@ -281,6 +299,548 @@
         "CREATE INDEX idx_visits_device ON visits (device)",
         "CREATE INDEX `idx_visits_ip_created` ON `visits` (ip, created DESC)",
         "CREATE INDEX `idx_visits_whatsapp_click` ON `visits` (whatsapp_click)"
+      ]
+    },
+    {
+      "name": "clients",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "cpf",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "rg",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "whatsapp",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "profession",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cep",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "street",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "complement",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "neighborhood",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_clients_name ON clients (name)",
+        "CREATE INDEX idx_clients_cpf ON clients (cpf)",
+        "CREATE INDEX idx_clients_created ON clients (created DESC)"
+      ]
+    },
+    {
+      "name": "companies",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "legal_name",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "trade_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cnpj",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "state_registration",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "municipal_registration",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cnae",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "whatsapp",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "legal_rep_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "clients"
+        },
+        {
+          "name": "client_ids",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "clients"
+        },
+        {
+          "name": "fiscal_cep",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fiscal_street",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fiscal_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fiscal_complement",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fiscal_neighborhood",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fiscal_city",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fiscal_state",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "diff_building_address",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "building_cep",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "building_street",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "building_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "building_complement",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "building_neighborhood",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "building_city",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "building_state",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "active",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_companies_cnpj ON companies (cnpj)",
+        "CREATE INDEX idx_companies_legal_name ON companies (legal_name)",
+        "CREATE INDEX idx_companies_trade_name ON companies (trade_name)",
+        "CREATE INDEX idx_companies_created ON companies (created DESC)"
+      ]
+    },
+    {
+      "name": "alvaras",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "process_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "license_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "service_type",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Novo Alvará (AVCB)",
+            "Certificado de Licença (CLCB)",
+            "Renovação de Alvará",
+            "Retificação / Adequação",
+            "Análise Técnica de Projeto (FAT)",
+            "Vistoria de Regularização"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "Em elaboração",
+            "Protocolado",
+            "Em análise",
+            "Pendência técnica",
+            "Aprovado",
+            "Alvará emitido",
+            "Recusado / Indeferido"
+          ]
+        },
+        {
+          "name": "entry_date",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "issue_date",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "expiration_date",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "inspection_number",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "company_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "companies"
+        },
+        {
+          "name": "client_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "clients"
+        },
+        {
+          "name": "building_address",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cbo_code",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "risk_level",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Baixo Risco", "Médio Risco", "Alto Risco"]
+        },
+        {
+          "name": "built_area",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fire_load",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fixed_population",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "variable_population",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "safety_measures",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tech_responsible_name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tech_responsible_crea",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "service_value",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "payment_method",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "Boleto Bancário",
+            "PIX",
+            "Cartão de Crédito",
+            "Transferência TED",
+            "Faturado"
+          ]
+        },
+        {
+          "name": "payment_status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["Pendente", "Entrada Paga", "Pago Integralmente", "Cancelado"]
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "timeline_logs",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_alvaras_company ON alvaras (company_id)",
+        "CREATE INDEX idx_alvaras_client ON alvaras (client_id)",
+        "CREATE INDEX idx_alvaras_status ON alvaras (status)",
+        "CREATE INDEX idx_alvaras_created ON alvaras (created DESC)"
       ]
     }
   ]
