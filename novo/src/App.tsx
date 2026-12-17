@@ -2,12 +2,20 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { CompanyWorkspace } from './components/CompanyWorkspace'
 import { companies } from './data/companies'
 import type { BellaGiApplicationServiceType, Client, CustomerOrganization, Service } from './types'
+import { AccessRequestPage, LoginPage } from './components/LoginPage'
+import { supabase } from './lib/supabase'
 
 function readHash() { return window.location.hash.replace(/^#/, '') || '/' }
 function navigate(path: string) { window.location.hash = path }
 
 export default function App() {
   const [path, setPath] = useState(readHash)
+  const [authenticated, setAuthenticated] = useState(false)
+  const [accessApproved, setAccessApproved] = useState(false)
+  const [actor, setActor] = useState<{ id: string; level: number } | null>(null)
+  const [accessChecked, setAccessChecked] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [pendingLogin, setPendingLogin] = useState(false)
   const [clients, setClients] = useState<Client[]>([])
   const [organizations, setOrganizations] = useState<CustomerOrganization[]>([])
   const [services, setServices] = useState<Service[]>([])
@@ -16,19 +24,64 @@ export default function App() {
     { id: 'sublimacao', name: 'Sublimação', archived: false, areaValues: {}, createdAt: new Date().toISOString() },
   ])
 
-  useEffect(() => { const change = () => setPath(readHash()); window.addEventListener('hashchange', change); return () => window.removeEventListener('hashchange', change) }, [])
+  useEffect(() => {
+    const change = () => setPath(readHash())
+    window.addEventListener('hashchange', change)
+    if (supabase) {
+      let active = true
+      let generation = 0
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const loadAccess = async (session: import('@supabase/supabase-js').Session | null) => {
+        const current = ++generation
+        setAuthenticated(Boolean(session))
+        if (!session) { setActor(null); setAccessApproved(false); setAccessChecked(true); return }
+        const flow = sessionStorage.getItem('dreamrocket-auth-flow')
+        if (flow === 'request') {
+          sessionStorage.removeItem('dreamrocket-auth-flow')
+          setAccessApproved(false); setAccessChecked(true)
+          navigate('/solicitar-acesso')
+          return
+        }
+        if (readHash() === '/solicitar-acesso') { setAccessChecked(true); return }
+        setAccessChecked(false)
+        const { data: profile, error } = await supabase!.from('profiles').select('access_status,access_level').eq('id', session.user.id).maybeSingle()
+        if (!active || current !== generation) return
+        setAccessApproved(!error && profile?.access_status === 'approved')
+        setActor(!error && profile?.access_status === 'approved' ? { id: session.user.id, level: profile.access_level } : null)
+        setAccessChecked(true)
+        sessionStorage.removeItem('dreamrocket-auth-flow')
+        if (error || profile?.access_status !== 'approved') {
+          const pending = !error && profile?.access_status === 'pending' && flow === 'login'
+          setNotice(error ? 'Não foi possível verificar sua autorização. Tente novamente.' : !profile ? 'Cadastro não encontrado. Solicite acesso para continuar.' : profile.access_status === 'rejected' ? 'Seu acesso não foi liberado. Entre em contato com o administrador.' : '')
+          setPendingLogin(pending)
+          const signOut = async () => { await supabase!.auth.signOut({ scope: 'local' }); if (active) { setPendingLogin(false); navigate('/') } }
+          if (pending) timer = setTimeout(() => { void signOut() }, 5000)
+          else void signOut()
+        }
+      }
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => { if (active) void loadAccess(session) }, 0)
+      })
+      return () => { active = false; if (timer) clearTimeout(timer); window.removeEventListener('hashchange', change); subscription.unsubscribe() }
+    }
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
   const company = useMemo(() => { const match = path.match(/^\/empresa\/([a-z0-9-]+)/); return companies.find((item) => item.id === match?.[1]) }, [path])
 
+  if (path === '/solicitar-acesso') return <AccessRequestPage onBack={() => navigate('/')} />
+  if (supabase && !accessChecked) return <main className="placeholder-page"><p>Verificando autorização…</p></main>
+  if (pendingLogin) return <main className="placeholder-page"><h1>Acesso pendente</h1><p>Sua solicitação aguarda liberação. Você retornará ao login em 5 segundos.</p></main>
+  if (!authenticated || !accessApproved) return <LoginPage notice={notice} onRequestAccess={() => { setNotice(''); navigate('/solicitar-acesso') }} />
   if (company) {
     const route = path.replace(new RegExp(`^/empresa/${company.id}`), '')
-    return <CompanyWorkspace company={company} route={route} clients={clients} organizations={organizations} services={services} bellaGiApplicationTypes={bellaGiApplicationTypes} onNavigate={navigate} onCreateClient={(client) => { const created = { ...client, id: crypto.randomUUID() }; setClients((current) => [...current, created]); return created }} onCreateOrganization={(organization) => { const created = { ...organization, id: crypto.randomUUID(), companyId: company.id }; setOrganizations((current) => [...current, created]); return created }} onCreateService={(service) => setServices((current) => [...current, { ...service, id: crypto.randomUUID(), companyId: company.id, createdAt: new Date().toISOString() }])} onUpdateService={(id, patch) => setServices((current) => current.map((service) => service.id === id ? { ...service, ...patch } : service))} onCreateBellaGiApplicationType={(name, supplier) => setBellaGiApplicationTypes((current) => [...current, { id: crypto.randomUUID(), name, supplier, archived: false, areaValues: {}, areaCapacities: {}, createdAt: new Date().toISOString() }])} onArchiveBellaGiApplicationType={(id) => setBellaGiApplicationTypes((current) => current.map((type) => type.id === id ? { ...type, archived: true } : type))} onRestoreBellaGiApplicationType={(id) => setBellaGiApplicationTypes((current) => current.map((type) => type.id === id ? { ...type, archived: false } : type))} onSaveBellaGiAreaValues={(typeId, name, areaValues, areaCapacities, supplier) => setBellaGiApplicationTypes((current) => current.map((type) => type.id === typeId ? { ...type, name, areaValues, areaCapacities, supplier } : type))} />
+    return <CompanyWorkspace company={company} actor={actor} route={route} clients={clients} organizations={organizations} services={services} bellaGiApplicationTypes={bellaGiApplicationTypes} onNavigate={navigate} onSignOut={async () => { if (supabase) await supabase.auth.signOut(); setAuthenticated(false); setAccessApproved(false); navigate('/') }} onCreateClient={(client) => { const created = { ...client, id: crypto.randomUUID() }; setClients((current) => [...current, created]); return created }} onCreateOrganization={(organization) => { const created = { ...organization, id: crypto.randomUUID(), companyId: company.id }; setOrganizations((current) => [...current, created]); return created }} onCreateService={(service) => setServices((current) => [...current, { ...service, id: crypto.randomUUID(), companyId: company.id, createdAt: new Date().toISOString() }])} onUpdateService={(id, patch) => setServices((current) => current.map((service) => service.id === id ? { ...service, ...patch } : service))} onCreateBellaGiApplicationType={(name, supplier) => setBellaGiApplicationTypes((current) => [...current, { id: crypto.randomUUID(), name, supplier, archived: false, areaValues: {}, areaCapacities: {}, createdAt: new Date().toISOString() }])} onArchiveBellaGiApplicationType={(id) => setBellaGiApplicationTypes((current) => current.map((type) => type.id === id ? { ...type, archived: true } : type))} onRestoreBellaGiApplicationType={(id) => setBellaGiApplicationTypes((current) => current.map((type) => type.id === id ? { ...type, archived: false } : type))} onSaveBellaGiAreaValues={(typeId, name, areaValues, areaCapacities, supplier) => setBellaGiApplicationTypes((current) => current.map((type) => type.id === typeId ? { ...type, name, areaValues, areaCapacities, supplier } : type))} />
   }
   if (path.startsWith('/casa')) return <HomePlaceholder />
-  return <CompanySelector />
+  return <CompanySelector onSignOut={async () => { if (supabase) await supabase.auth.signOut(); setAuthenticated(false); setAccessApproved(false); navigate('/') }} />
 }
 
-function CompanySelector() {
-  return <main className="selector-page"><div className="selector-orbit selector-orbit-one" /><div className="selector-orbit selector-orbit-two" /><section className="selector-content" aria-labelledby="selector-title"><p className="eyebrow">Central administrativa</p><h1 id="selector-title">Qual empresa você deseja gerenciar?</h1><p className="intro">Escolha uma empresa para acessar o painel. Os dados operacionais serão isolados por empresa, enquanto os clientes poderão ter um histórico compartilhado.</p><div className="company-grid">{companies.map((company) => <button className="company-card" key={company.id} onClick={() => navigate(`/empresa/${company.id}`)} style={{ '--accent': company.accent, '--accent-soft': company.accentSoft } as CSSProperties}><span className="logo-frame"><img src={company.logo} alt={`Logo ${company.name}`} /></span><span className="company-card-content"><strong>{company.name}</strong><small>{company.description}</small></span><span className="enter-link">Abrir painel <span aria-hidden="true">→</span></span></button>)}</div><button className="home-link" onClick={() => navigate('/casa')}><span aria-hidden="true">⌂</span> Contas da Casa <small>em preparação</small></button></section></main>
+function CompanySelector({ onSignOut }: { onSignOut: () => void }) {
+  return <main className="selector-page"><div className="selector-orbit selector-orbit-one" /><div className="selector-orbit selector-orbit-two" /><section className="selector-content" aria-labelledby="selector-title"><button className="selector-signout" onClick={onSignOut}>Sair da conta</button><p className="eyebrow">Central administrativa</p><h1 id="selector-title">Qual empresa você deseja gerenciar?</h1><p className="intro">Escolha uma empresa para acessar o painel. Os dados operacionais serão isolados por empresa, enquanto os clientes poderão ter um histórico compartilhado.</p><div className="company-grid">{companies.map((company) => <button className="company-card" key={company.id} onClick={() => navigate(`/empresa/${company.id}`)} style={{ '--accent': company.accent, '--accent-soft': company.accentSoft } as CSSProperties}><span className="logo-frame"><img src={company.logo} alt={`Logo ${company.name}`} /></span><span className="company-card-content"><strong>{company.name}</strong><small>{company.description}</small></span><span className="enter-link">Abrir painel <span aria-hidden="true">→</span></span></button>)}</div><button className="home-link" onClick={() => navigate('/casa')}><span aria-hidden="true">⌂</span> Contas da Casa <small>em preparação</small></button></section></main>
 }
 
 function HomePlaceholder() {

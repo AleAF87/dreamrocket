@@ -2,15 +2,19 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { BellaGiApplicationServiceType, Client, Company, CustomerOrganization, Service, ServiceStatus } from '../types'
 import { ServiceModule } from './ServiceModule'
 import { BellaGiApplicationSettings } from './BellaGiApplicationSettings'
+import { CalendarPage } from './CalendarPage'
+import { UserManagement } from './UserManagement'
 
 type Props = {
   company: Company
+  actor: { id: string; level: number } | null
   route: string
   clients: Client[]
   organizations: CustomerOrganization[]
   services: Service[]
   bellaGiApplicationTypes: BellaGiApplicationServiceType[]
   onNavigate: (path: string) => void
+  onSignOut: () => void
   onCreateClient: (client: Omit<Client, 'id'>) => Client
   onCreateOrganization: (organization: Omit<CustomerOrganization, 'id' | 'companyId'>) => CustomerOrganization
   onCreateService: (service: Omit<Service, 'id' | 'companyId' | 'createdAt'>) => void
@@ -22,7 +26,7 @@ type Props = {
 }
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const links = [['inicio', 'Visão geral', ''], ['empresas', 'Empresas', '/empresas'], ['clientes', 'Clientes', '/clientes'], ['servicos', 'Serviços', '/servicos'], ['financeiro', 'Financeiro', '/financeiro']] as const
+const links = [['inicio', 'Visão geral', ''], ['agenda', 'Agenda semanal', '/agenda'], ['empresas', 'Empresas', '/empresas'], ['clientes', 'Clientes', '/clientes'], ['servicos', 'Serviços', '/servicos'], ['financeiro', 'Financeiro', '/financeiro']] as const
 
 export function CompanyWorkspace(props: Props) {
   const active = props.route.split('/').filter(Boolean)[0] || 'inicio'
@@ -30,11 +34,14 @@ export function CompanyWorkspace(props: Props) {
   return <main className="dashboard-page" style={{ '--accent': props.company.accent, '--accent-soft': props.company.accentSoft } as CSSProperties}>
     <aside className="sidebar">
       <button className="brand-button" onClick={() => props.onNavigate('/')}><span className="sidebar-logo"><img src={props.company.logo} alt="" /></span><span><strong>{props.company.shortName}</strong><small>{props.company.businessFocus}</small></span></button>
-      <nav aria-label="Navegação principal">{links.map(([key, label, suffix]) => <a key={key} className={active === key ? 'active' : ''} href={`#${root}${suffix}`}>{label}</a>)}{props.company.id === 'bellagi' && <a className={active === 'aplicacoes' ? 'active' : ''} href={`#${root}/aplicacoes`}>Aplicações e valores</a>}</nav>
+      <nav aria-label="Navegação principal">{links.map(([key, label, suffix]) => <a key={key} className={active === key ? 'active' : ''} href={`#${root}${suffix}`}>{label}</a>)}{props.company.id === 'bellagi' && <a className={active === 'aplicacoes' ? 'active' : ''} href={`#${root}/aplicacoes`}>Aplicações e valores</a>}{props.actor && props.actor.level <= 10 && <a className={active === 'acessos' ? 'active' : ''} href={`#${root}/acessos`}>Liberação de acessos</a>}</nav>
       <button className="switch-company" onClick={() => props.onNavigate('/')}>⇄ Trocar empresa</button>
+      <button className="signout-company" onClick={props.onSignOut}>Sair da conta</button>
     </aside>
     <section className="workspace-content">
       {active === 'inicio' && <Dashboard {...props} />}
+      {active === 'agenda' && <CalendarPage />}
+      {active === 'acessos' && (props.actor && props.actor.level <= 10 ? <UserManagement actorId={props.actor.id} actorLevel={props.actor.level} /> : <p>Você não tem permissão para acessar esta página.</p>)}
       {active === 'empresas' && <Organizations {...props} />}
       {active === 'clientes' && <Clients {...props} />}
       {active === 'servicos' && <ServiceModule {...props} />}
