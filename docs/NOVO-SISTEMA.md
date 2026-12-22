@@ -70,3 +70,34 @@ No estágio atual, os cadastros funcionam apenas durante a sessão do navegador,
 3. Não incluir configurações do Firebase, credenciais ou chaves administrativas no Git.
 4. Toda alteração de esquema, regras do Firebase ou estratégia de imagens deve atualizar `ARQUITETURA-DADOS.md`.
 5. Cada empresa deve manter seus dados operacionais isolados, inclusive em índices auxiliares e regras de acesso.
+
+## 2026-12-22 — Registro de trabalho e pendências para as IAs
+
+### Feito hoje
+
+- Empresas cadastradas: implementado arquivamento persistente por `client_businesses.archived`, filtro entre ativas/arquivadas, restauração e modal de confirmação que exige digitar `ARQUIVAR`.
+- Clientes: implementado arquivamento persistente por `clients.archived`, busca por nome, CPF, telefone ou e-mail, filtro de ativos/arquivados, restauração e o mesmo modal de confirmação.
+- Atualizado `supabase/clients.sql` para incluir as colunas de arquivamento e os vínculos entre empresas e clientes (`client_business_owners`), incluindo função do responsável. O SQL precisa ser executado no projeto Supabase para que o frontend use essas estruturas.
+- Formulário de empresa: responsáveis agora são localizados por CPF, nome, e-mail ou telefone; cada vínculo tem uma função predefinida (sócio, proprietário, administrador, diretor, gerente, financeiro, marketing, funcionário ou outro), persistida no campo `client_business_owners.role`.
+- Formulário do cliente: inclusão de empresa passou a exigir busca e seleção de uma empresa existente (CNPJ, nome, telefone ou e-mail). A seleção preenche o campo; sem resultado selecionado, adicionar fica desabilitado.
+- Formulário do cliente: adicionado desvínculo individual. O modal exige o nome completo da empresa em maiúsculas e remove o vínculo somente do cliente atual, mantendo a empresa e demais vínculos.
+- Corrigida a máscara de CPF para exibir `000.000.000-00`, limitar a entrada a 11 dígitos e salvar os dígitos no banco.
+- Iniciada proteção contra saída sem salvar no formulário de cliente, com modal **Voltar para edição** / **Salvar e sair**. A tentativa de saída por link hash é interceptada antes da navegação.
+- Verificação `npx tsc -b` passou após as alterações mais recentes.
+
+### Pendências e validações
+
+- Confirmar manualmente no navegador a saída sem salvar do endereço `#/empresa/dreamrocket/clientes/editar/{id}` ao clicar em **Empresas**. O usuário relatou que o modal não apareceu na primeira implementação; o clique nos links hash foi então interceptado em fase de captura, mas essa correção ainda precisa de validação interativa no navegador.
+- Confirmar no Supabase que a versão atual de `supabase/clients.sql` foi executada. Erros anteriores indicaram ausência de `client_business_owners` e da coluna `client_businesses.archived`; sem aplicar o SQL atualizado, busca/vínculos/arquivamento podem falhar.
+- Revisar a política/trigger externa que produziu `relation public.products does not exist` ao executar SQL. A referência não consta nos scripts locais. Se persistir, coletar o erro completo com `CONTEXT` no SQL Editor e corrigir o objeto remoto responsável.
+- Fazer validação de fluxo no navegador: arquivar/restaurar cliente e empresa; pesquisar e vincular empresa a cliente; desvincular uma empresa compartilhada e confirmar que os demais clientes continuam vinculados; editar função de responsável e recarregar.
+- `npx tsc -b` foi executado; não foi feita validação manual de interface nesta sessão.
+
+### Arquivos principais tocados
+
+- `novo/src/components/CompanyWorkspace.tsx`
+- `novo/src/App.tsx`
+- `novo/src/types.ts`
+- `novo/src/components/ServiceModule.tsx`
+- `novo/src/styles.css`
+- `novo/supabase/clients.sql`

@@ -22,6 +22,7 @@ export type CustomerOrganization = {
 
 export type Client = {
   id: string
+  archived: boolean
   name: string
   document: string
   phone: string
@@ -37,6 +38,25 @@ export type Client = {
   otherAccounts?: string
   notes?: string
   linkedCompanyIds: CompanyId[]
+  ownedBusinesses?: ClientOwnedBusiness[]
+}
+
+export type ClientOwnedBusiness = {
+  id: string
+  name: string
+  legalName: string
+  document: string
+  contact: string
+  archived: boolean
+  registeredByCompanyId: CompanyId
+  ownerClientIds: string[]
+  ownerRoles: Record<string, string>
+  accounts: Record<string, string>
+  passwords: Record<string, string>
+  site: string
+  platform: string
+  otherAccounts: string
+  notes: string
 }
 
 export type ServiceStatus = 'orcamento' | 'aprovado'

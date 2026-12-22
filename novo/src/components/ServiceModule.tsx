@@ -127,7 +127,7 @@ function ServiceForm({ company, clients, organizations, bellaGiApplicationTypes,
     const duplicate = quickClientCpf && clients.find((item) => digits(item.document) === digits(quickClientCpf))
     if (duplicate) { selectClient(duplicate); closeQuickClient(); return }
     let created: Client
-    try { created = await onCreateClient({ name: quickClientName.trim(), document: quickClientCpf, phone: quickClientPhone, email: quickClientEmail.trim(), notes: quickClientNotes.trim() || undefined, linkedCompanyIds: [company.id] }) } catch (failure) { setQuickClientError(failure instanceof Error ? failure.message : 'Não foi possível salvar o cliente.'); return }
+    try { created = await onCreateClient({ name: quickClientName.trim(), archived: false, document: quickClientCpf, phone: quickClientPhone, email: quickClientEmail.trim(), notes: quickClientNotes.trim() || undefined, linkedCompanyIds: [company.id] }) } catch (failure) { setQuickClientError(failure instanceof Error ? failure.message : 'Não foi possível salvar o cliente.'); return }
     selectClient(created); closeQuickClient()
   }
   const saveQuickCompany = () => {
