@@ -10,7 +10,7 @@ type Props = {
   services: Service[]
   bellaGiApplicationTypes: BellaGiApplicationServiceType[]
   onNavigate: (path: string) => void
-  onCreateClient: (client: Omit<Client, 'id'>) => Client
+  onCreateClient: (client: Omit<Client, 'id'>) => Promise<Client>
   onCreateOrganization: (organization: Omit<CustomerOrganization, 'id' | 'companyId'>) => CustomerOrganization
   onCreateService: (service: Omit<Service, 'id' | 'companyId' | 'createdAt'>) => void
   onUpdateService: (id: string, patch: Partial<Service>) => void
@@ -120,13 +120,14 @@ function ServiceForm({ company, clients, organizations, bellaGiApplicationTypes,
   const addWork = () => { if (!workDescription.trim()) return; setWorkHistory((current) => [...current, { description: workDescription.trim(), date: workDate, hours: toNumber(workHours), status: stage }]); setWorkDescription(''); setWorkHours('') }
   const closeQuickClient = () => { setQuickClientOpen(false); setQuickClientName(''); setQuickClientCpf(''); setQuickClientPhone(''); setQuickClientEmail(''); setQuickClientNotes(''); setQuickClientError('') }
   const closeQuickCompany = () => { setQuickCompanyOpen(false); setQuickCompanyName(''); setQuickCompanyLegalName(''); setQuickCompanyCnpj(''); setQuickCompanyContact(''); setQuickCompanyError('') }
-  const saveQuickClient = () => {
+  const saveQuickClient = async () => {
     if (!quickClientName.trim()) return setQuickClientError('Informe o nome completo do cliente.')
     if (quickClientCpf && !isValidCpf(quickClientCpf)) return setQuickClientError('Informe um CPF válido ou deixe o campo em branco.')
     if (quickClientEmail && !isValidEmail(quickClientEmail)) return setQuickClientError('Informe um e-mail válido ou deixe o campo em branco.')
     const duplicate = quickClientCpf && clients.find((item) => digits(item.document) === digits(quickClientCpf))
     if (duplicate) { selectClient(duplicate); closeQuickClient(); return }
-    const created = onCreateClient({ name: quickClientName.trim(), document: quickClientCpf, phone: quickClientPhone, email: quickClientEmail.trim(), notes: quickClientNotes.trim() || undefined, linkedCompanyIds: [company.id] })
+    let created: Client
+    try { created = await onCreateClient({ name: quickClientName.trim(), document: quickClientCpf, phone: quickClientPhone, email: quickClientEmail.trim(), notes: quickClientNotes.trim() || undefined, linkedCompanyIds: [company.id] }) } catch (failure) { setQuickClientError(failure instanceof Error ? failure.message : 'Não foi possível salvar o cliente.'); return }
     selectClient(created); closeQuickClient()
   }
   const saveQuickCompany = () => {

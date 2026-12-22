@@ -26,6 +26,15 @@ export type Client = {
   document: string
   phone: string
   email: string
+  business?: string
+  agreement?: string
+  status?: string
+  statusDeadline?: string
+  accounts?: Record<string, string>
+  passwords?: Record<string, string>
+  site?: string
+  platform?: string
+  otherAccounts?: string
   notes?: string
   linkedCompanyIds: CompanyId[]
 }

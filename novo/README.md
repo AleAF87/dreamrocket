@@ -1,5 +1,9 @@
 # Central de Empresas
 
+## Alterações de banco de dados
+
+Sempre que uma alteração exigir tabelas, colunas, funções, buckets ou políticas do Supabase, crie ou atualize o SQL correspondente em `supabase/` e informe qual arquivo executar no SQL Editor antes de usar a funcionalidade. Considere a migração pendente até o usuário confirmar que a executou.
+
 Aplicação React + TypeScript + Vite que será publicada temporariamente em `novo.html` dentro de `dreamrocketadm.netlify.app`.
 
 ## Desenvolvimento

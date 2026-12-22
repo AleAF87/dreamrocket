@@ -4,3 +4,4 @@
 /.env
 /.env.*
 /*-debug.log
+/novo/supabase/import_access_cadastro.local.sql
