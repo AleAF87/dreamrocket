@@ -132,8 +132,10 @@ from public.client_businesses b join public.clients c on c.id = b.client_id and 
 on conflict (business_id) do nothing;
 
 -- Não manter uma segunda cópia global das credenciais e das notas migradas.
-update public.clients set accounts = '{}'::jsonb, passwords = '{}'::jsonb, site = '', platform = '', other_accounts = '', notes = ''
-where accounts <> '{}'::jsonb or passwords <> '{}'::jsonb or site <> '' or platform <> '' or other_accounts <> '' or notes <> '';
+-- Observações agora são dados compartilhados do cliente. Preserve public.clients.notes;
+-- somente os campos legados de contas/credenciais da empresa são limpos aqui.
+update public.clients set accounts = '{}'::jsonb, passwords = '{}'::jsonb, site = '', platform = '', other_accounts = ''
+where accounts <> '{}'::jsonb or passwords <> '{}'::jsonb or site <> '' or platform <> '' or other_accounts <> '';
 
 create table if not exists public.client_files (
   id uuid primary key default gen_random_uuid(),

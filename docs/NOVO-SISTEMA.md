@@ -101,3 +101,12 @@ No estágio atual, os cadastros funcionam apenas durante a sessão do navegador,
 - `novo/src/components/ServiceModule.tsx`
 - `novo/src/styles.css`
 - `novo/supabase/clients.sql`
+
+## 2026-12-23 — Ajustes na página de clientes
+
+- Adicionado campo **Observações do cliente**, separado das notas de cada empresa. Carregamento e gravação usam `public.clients.notes`; o SQL foi ajustado para não zerar esse campo ao reexecutar a migração.
+- Na lista de clientes, empresas arquivadas deixaram de aparecer na coluna **Empresa**; o cabeçalho de identificação passou a **CPF**, com máscara `000.000.000-00`; coluna **E-mail** removida (a busca por e-mail continua ativa).
+- Situação da associação agora informa explicitamente **Vinculado a [empresa]** ou **Não vinculado a [empresa]**.
+- Empresas vinculadas no formulário de cliente passaram a aparecer em dois quadros na mesma linha: **Ativas** e **Arquivadas**. Arquivadas têm estilo distinto e os botões usam ícone de prédio.
+- O filtro de empresa vinculada da tabela de clientes foi trocado pelo menu com caixas de seleção; permite selecionar várias empresas, limpar a seleção e filtra clientes associados a pelo menos uma selecionada.
+- Última verificação `npx tsc -b` passou. A interface ainda precisa de validação manual no navegador, principalmente o aviso de saída sem salvar e os novos filtros/quadros.
